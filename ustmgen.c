@@ -37,6 +37,7 @@ extern ustm_int tk_val_int;  // NOTE: Holds character values too
 extern ustm_num tk_val_num;
 
 static FILE* out_fp;
+static void gen_expr(int prec_limit, int dest, bool is_stack_dest);
 
 
 /* int bits atleast 16: 0b0000000000000_000 */
@@ -96,50 +97,54 @@ tk_to_ty(int tk)
 }
 
 static int
-gen_expr(int prec_limit, int dest, bool is_stack_dest)
+gen_null_denot(void)
 {
-  /* regs used in order of incremental count, de-allocated regs decremented in order too */
-  int regs_used = 0;
-  int prec;
-  int ty1, ty2, ty_final;
-  do {
-    // TBD: post & pre-fix unary operators '++', '--'
-    switch (tk) {
-    case '-':
-      lex_next();
-      ty1 = gen_expr(UNARY_PREC, -1, 0);
-      if (ty1 != TY_INT && ty1 != TY_NUM) gen_err("Expected integer or number for unary '-'");
-      break;
-    case '!':
-      lex_next();
-      ty2 = gen_expr(UNARY_PREC, -1, 0);
-      if (!IS_TY_TRUTHY(ty2)) gen_err("Cannot negate 'tk'");
-      ty1 = TY_BOOL;
-      break;
-    case '(':
-      lex_next();
-      ty1 = gen_expr();
-      skip_cur(')');
-      break;
-    case TK_NULL:
-    case TK_TRUE:
-    case TK_FALSE:
-    case TK_LIT_CHAR:
-    case TK_LIT_LIT:
-      ty1 = tk_to_ty(tk);
-      // emit(MOV REGS[regs_used], tk_val_int);
-      regs_used++;
-      break;
-    case TK_LIT_NUM:
-      ty1 = TY_NUM;
-      // emit(MOV FP_REGS[regs_used], tk_val_num);
-      regs_used++;
-      break;
-    default:
-      // UD_ID
-    }
-    
-    switch (lex_next()) {
+  switch (tk) {
+  case '-':
+    lex_next();
+    ty1 = gen_expr(UNARY_PREC, -1, 0);
+    if (ty1 != TY_INT && ty1 != TY_NUM) gen_err("Expected integer or number for unary '-'");
+    break;
+  case '!':
+    lex_next();
+    ty2 = gen_expr(UNARY_PREC, -1, 0);
+    if (!IS_TY_TRUTHY(ty2)) gen_err("Cannot negate 'tk'");
+    ty1 = TY_BOOL;
+    break;
+  // TBD: allow for explicit cast
+  case '(':
+    ty1 = gen_expr();
+    skip_cur(')');
+    break;
+  case TK_NULL:
+  case TK_TRUE:
+  case TK_FALSE:
+  case TK_LIT_CHAR:
+  case TK_LIT_LIT:
+    ty1 = tk_to_ty(tk);
+    // emit(MOV REGS[regs_used], tk_val_int);
+    regs_used++;
+    break;
+  case TK_LIT_NUM:
+    ty1 = TY_NUM;
+    // emit(MOV FP_REGS[regs_used], tk_val_num);
+    regs_used++;
+    break;
+  default:
+    // UD_ID check
+  }
+}
+
+static void
+gen_cast()
+{
+  
+}
+
+static int
+op_prec(int op)
+{
+  switch (op) {
     case '?': prec = 0; break;
     case '-':
     case '+': prec = 1; break;
@@ -156,13 +161,38 @@ gen_expr(int prec_limit, int dest, bool is_stack_dest)
     case TK_NEQ:
     case TK_LEQ:
     case TK_GEQ: prec = 1; break;
-    // default:
-    }
-    
-    // TODO: handle '^' prec
-  } while (prec > prec_limit); //tk != EOF);
+    default: prec = -5000;
+  }
+}
+
+// TBD: string handling as hey cannot fit in regs
+static int
+gen_expr(int prec_limit, int dest, bool is_stack_dest)
+{
+  /* regs used in order of incremental count, de-allocated regs decremented in order too */
+  int regs_used = 0;
+  int op;
+  int prec;
+  int ty1 = gen_null_denot();
+  int ty2;
   
-  return ty_final;
+  while ((prec = op_prec(op = tk) > prec_limit) {
+    // TBD: post & pre-fix unary operators '++', '--'
+    lex_next();
+    ty2 = gen_null_denot();
+  
+    if (ty1 != ty2) ty1 = gen_cast(ty1, ty2);
+    // TODO: handle '^' prec
+  }
+  // mov into dest
+  if (is_stack_dest) {
+    
+  }
+  else {
+     // emit(MOV REGS[regs_used], );
+    regs_used--;
+  }
+  return ty;
 }
 
 // TODO: 'ref' param handling
