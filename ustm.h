@@ -101,6 +101,7 @@ enum {
   TY_INT    = 0x3,  // 0b011
   TY_NUM    = 0x4,  // 0b100
   TY_STRUCT = 0x5,  // 0b101
+  TY_STR    = 0x6,
   TY_ARR    = 0x8,  // 0b1000
   MOD_REF   = 0x10, // 0b10000
   MOD_CONST = 0x20, // 0b100000

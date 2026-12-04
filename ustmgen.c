@@ -26,6 +26,8 @@
 #define gen_err_fmt(fmt, ...) err_fmt("[%d,%d]: " fmt, tk_line, tk_column, __VA_ARGS__)
 #define gen_err(msg)          err_fmt("[%d,%d]: " msg, tk_line, tk_column)
 
+#define IS_MOD(tk) (tk >= TK_CONST && tk <= TK_REF)
+
 /* FROM: 'ustm.c' */
 extern struct Arena arena;
 /* FROM: 'ustmlex.c' */
@@ -38,6 +40,7 @@ extern ustm_num tk_val_num;
 
 static FILE* out_fp;
 static int gen_expr(int prec_limit, int, int);
+static struct TySpec* read_decl_spec(bool allow_modifiers, bool);
 
 static int regs_used = 0;
 
@@ -130,7 +133,12 @@ gen_null_denot(void)
     break;
   // TBD: allow for explicit cast
   case '(':
-    ty = gen_expr(0, -1, 0);
+    struct TySpec* ty_spec = read_decl_spec(false, false);
+    if (ty_spec == NULL) {
+      ty = gen_expr(0, -1, 0);
+    }
+    else {      
+    }
     skip_cur(')');
     break;
   case TK_NULL:
@@ -181,10 +189,21 @@ op_prec(int op)
   }
 }
 
+void a ();
 static int
-gen_cast(int ty1, int ty2)
+gen_cast(int ty_low, int ty_high)
 {
+  if (ty_low == TY_NULL || ty_high == TY_NULL) gen_err("Cannot perform operation on null");
   
+  switch (ty_high) {
+    
+  }
+  
+  if (ty_high <= TY_NUM) {
+    if (ty_low <= TY_NUM) {
+      
+    } 
+  }
 }
 
 static void
@@ -214,8 +233,8 @@ gen_expr(int prec_limit, int dest, int dest_mode)
     printf("op: %c\n", op); 
     lex_next();
     ty2 = gen_expr(prec, 0, 0);
-  
-    if (ty1 != ty2) ty1 = gen_cast(ty1, ty2);
+    if (ty1 > ty2)      ty1 = gen_cast(ty2, ty1);
+    else if (ty1 < ty2) ty1 = gen_cast(ty1, ty2);
     // TODO: handle '^' prec
     
   }
@@ -235,22 +254,27 @@ gen_expr(int prec_limit, int dest, int dest_mode)
 
 // TODO: 'ref' param handling
 static struct TySpec*
-read_decl_spec(bool allow_modifiers)
+read_decl_spec(bool allow_modifiers, bool do_ty_err)
 {
   struct TySpec* ty_spec = arena_alloc(&arena, sizeof(struct TySpec));
-  switch (tk) {
-  case TK_CONST: {ty_spec->flags |= MOD_CONST; lex_next(); break;}
-  /* ... */
-  default:
-    ;
+  if (allow_modifiers) {
+    switch (tk) {
+    case TK_CONST: {ty_spec->flags |= MOD_CONST; lex_next(); break;}
+    /* ... */
+    default:
+      ;
+    }
   }
+  else
+    if (IS_MOD(tk)) gen_err("Context doesn't allow type modifiers");
   
   switch (tk) {
   case TK_BOOL: ty_spec->flags|= TY_BOOL; break;
   case TK_CHAR: ty_spec->flags |= TY_CHAR; break;
   case TK_INT: ty_spec->flags |= TY_INT; break;
   case TK_NUM: ty_spec->flags |= TY_NUM; break;
-  default: err("uhhh");
+  default:
+    if (do_ty_err) err("uhhh"); else return NULL;
   }
   
   // TODO: reusable arr & struct indexing function
@@ -279,7 +303,7 @@ static void
 gen_decl(void)
 {
   puts("FOOO");
-  struct TySpec* ty_spec = read_decl_spec(true);
+  struct TySpec* ty_spec = read_decl_spec(true, true);
   skip_cur(TK_UD_ID_FIRST);
   if (tk == '=') {
     puts("Decl: expr");
