@@ -4,6 +4,8 @@
  * - read all of file into memory then byte by byte faster than byte per disk read?
  * - chunking necessary for embedded only?
  * - fixed-size 32-bit instrs => byc constant table for strings & etc w/ large bytes # => 
+ * - ungetc returning pushe dback charatcer insted of preceding character, fix lastc()
+ * - fix line & column stuff
  */
 
 #include "ustm.h"
@@ -25,10 +27,11 @@
 #define MAX_IDS 512
 
 #define upd_pos_fw_(c) ( ((c) == '\n') ? (line++, column = 1) : (last_column = column++) )
-#define upd_pos_bw_(c) ( ((c) == '\n') ? (line++, column = last_column) : (last_column = column++) )
+#define upd_pos_bw_(c) ( ((c) == '\n') ? (line--, column = last_column) : (last_column = column++) )
 #define nextc() (upd_pos_fw_(lazy_cur_c = getc(src_fp)), lazy_cur_c)
 #define peekc() (ungetc(getc(src_fp), src_fp))
-#define lastc() (upd_pos_bw_(lazy_cur_c = ungetc(lazy_cur_c, src_fp)), lazy_cur_c)
+// TODO: fix
+#define lastc() (upd_pos_bw_(ungetc(lazy_cur_c, src_fp)))
 
 #define lex_err_fmt(fmt, ...) err_fmt("[%d,%d]: " fmt, line, column, __VA_ARGS__)
 #define lex_err(msg)          err_fmt("[%d,%d]: " msg, line, column)
@@ -211,6 +214,7 @@ lex_id(void)
   txt_n = 0;
   uint32_t hash = HASH_BASIS;
   for (int c; c = nextc(), IS_ID_C(c); hash = FNV1A(hash, c), tk_val_txt[txt_n++] = c);
+  lastc();
   return id_put_or_find(hash);
 }
 
@@ -311,9 +315,10 @@ skip_non_tk:
   case ' ': case '\t': case '\n':
       goto skip_non_tk;
   case '/':
+      printf("c %c\n", c);
       c = nextc();
       if (c == '/' || c == '*') skip_comment(c == '*');
-      else lastc();
+      else {lastc(); c = '/'; break;}
       goto skip_non_tk;
   }
   

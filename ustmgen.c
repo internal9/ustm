@@ -39,6 +39,8 @@ extern ustm_num tk_val_num;
 static FILE* out_fp;
 static int gen_expr(int prec_limit, int, int);
 
+static int regs_used = 0;
+
 
 /* int bits atleast 16: 0b0000000000000_000 */
 // arr_szs: 0b 00000000_00000000_00000000_00000000
@@ -73,6 +75,8 @@ static struct Sym {
 #define TY 0x7 // 0b111
 
 #define IS_UD_ID(tk) ((tk) >= TK_UD_ID_FIRST)
+#define IS_TY_TRUTHY(ty) (0)
+
 
 /* static immense_bool
 sym_find(int tk)
@@ -108,8 +112,6 @@ tk_to_ty(int tk)
   }
 }
 
-#define IS_TY_TRUTHY(ty)
-
 static int
 gen_null_denot(void)
 {
@@ -137,6 +139,7 @@ gen_null_denot(void)
   case TK_LIT_CHAR:
   case TK_LIT_INT:
     ty = tk_to_ty(tk);
+    lex_next();
     // emit(MOV REGS[regs_used], tk_val_int);
     regs_used++;
     break;
@@ -149,14 +152,9 @@ gen_null_denot(void)
     // const table
   default:
     // UD_ID check
+    gen_err("Expected expression");
   }
   return ty;
-}
-
-static void
-gen_cast()
-{
-  
 }
 
 static int
@@ -183,11 +181,19 @@ op_prec(int op)
   }
 }
 
+static int
+gen_cast(int ty1, int ty2)
+{
+  
+}
+
 static void
 op_print__(int op)
 {
   if (op < TK_CMPLX_FIRST)
     putchar(op);
+  else
+    printf("cmplx op\n");
 }
 
 // TBD: string handling as hey cannot fit in regs
@@ -201,24 +207,30 @@ gen_expr(int prec_limit, int dest, int dest_mode)
   int ty1 = gen_null_denot();
   int ty2;
   
+  printf("TY (hex): %X\n", ty1);
+
   while ((prec = op_prec(op = tk)) > prec_limit) {
     // TBD: post & pre-fix unary operators '++', '--'
+    printf("op: %c\n", op); 
     lex_next();
-    ty2 = gen_null_denot();
+    ty2 = gen_expr(prec, 0, 0);
   
     if (ty1 != ty2) ty1 = gen_cast(ty1, ty2);
     // TODO: handle '^' prec
     
   }
+  
+  
   // mov into dest
-  if (dest_mode == STACK) {
+  if (dest_mode) {
     
   }
   else {
      // emit(MOV REGS[regs_used], );
     regs_used--;
   }
-  return ty;
+  
+  return ty1;
 }
 
 // TODO: 'ref' param handling
@@ -268,10 +280,12 @@ gen_decl(void)
 {
   puts("FOOO");
   struct TySpec* ty_spec = read_decl_spec(true);
-  //if (!IS_UD_ID(tk)) err("Expected identifier");
   skip_cur(TK_UD_ID_FIRST);
-  lex_next();
-  if (tk == '='); //gen_expr();
+  if (tk == '=') {
+    puts("Decl: expr");
+    lex_next();
+    gen_expr(0, 0, 0);
+  }
   
 }
 

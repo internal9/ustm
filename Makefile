@@ -15,7 +15,8 @@ CCFLAGS = -std=c99 -pedantic -Wall -Wformat=2 -O -Wconversion -Wimplicit-fallthr
 -Wl,-z,nodlopen -Wl,-z,noexecstack \
 -Wl,-z,relro -Wl,-z,now \
 -Wl,--as-needed -Wl,--no-copy-dt-needed-entries \
--fno-diagnostics-color -Wno-switch -Wno-switch-enum
+-fno-diagnostics-color -Wno-switch -Wno-switch-enum \
+--no-warnings
 
 ustm: ustm.c ustmlex.c ustmgen.c arena.c
 	$(CC) $(CCFLAGS) -o ustm ustm.c ustmlex.c ustmgen.c arena.c
