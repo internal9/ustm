@@ -37,7 +37,7 @@ extern ustm_int tk_val_int;  // NOTE: Holds character values too
 extern ustm_num tk_val_num;
 
 static FILE* out_fp;
-static void gen_expr(int prec_limit, int dest, bool is_stack_dest);
+static int gen_expr(int prec_limit, int, int);
 
 
 /* int bits atleast 16: 0b0000000000000_000 */
@@ -82,6 +82,18 @@ sym_find(int tk)
 
 #define UNARY_PREC 50
 
+static void
+emit()
+{
+  
+}
+
+static void
+emitn()
+{
+  
+}
+
 static int
 tk_to_ty(int tk)
 {
@@ -90,49 +102,55 @@ tk_to_ty(int tk)
   case TK_TRUE:
   case TK_FALSE: return TY_BOOL;
   case TK_LIT_CHAR: return TY_CHAR;
-  case TK_LIT_INT: return TY_LIT;
+  case TK_LIT_INT: return TY_INT;
   case TK_LIT_NUM: return TY_NUM;
   default: return -1;
   }
 }
 
+#define IS_TY_TRUTHY(ty)
+
 static int
 gen_null_denot(void)
 {
+  int ty;
   switch (tk) {
   case '-':
     lex_next();
-    ty1 = gen_expr(UNARY_PREC, -1, 0);
-    if (ty1 != TY_INT && ty1 != TY_NUM) gen_err("Expected integer or number for unary '-'");
+    ty = gen_expr(UNARY_PREC, -1, 0);
+    if (ty != TY_INT && ty != TY_NUM) gen_err("Expected integer or number for unary '-'");
     break;
   case '!':
     lex_next();
-    ty2 = gen_expr(UNARY_PREC, -1, 0);
-    if (!IS_TY_TRUTHY(ty2)) gen_err("Cannot negate 'tk'");
-    ty1 = TY_BOOL;
+    ty = gen_expr(UNARY_PREC, -1, 0);
+    if (!IS_TY_TRUTHY(ty)) gen_err("Cannot negate 'tk'");
+    ty = TY_BOOL;
     break;
   // TBD: allow for explicit cast
   case '(':
-    ty1 = gen_expr();
+    ty = gen_expr(0, -1, 0);
     skip_cur(')');
     break;
   case TK_NULL:
   case TK_TRUE:
   case TK_FALSE:
   case TK_LIT_CHAR:
-  case TK_LIT_LIT:
-    ty1 = tk_to_ty(tk);
+  case TK_LIT_INT:
+    ty = tk_to_ty(tk);
     // emit(MOV REGS[regs_used], tk_val_int);
     regs_used++;
     break;
   case TK_LIT_NUM:
-    ty1 = TY_NUM;
+    ty = TY_NUM;
     // emit(MOV FP_REGS[regs_used], tk_val_num);
     regs_used++;
     break;
+  case TK_LIT_STR:
+    // const table
   default:
     // UD_ID check
   }
+  return ty;
 }
 
 static void
@@ -145,13 +163,13 @@ static int
 op_prec(int op)
 {
   switch (op) {
-    case '?': prec = 0; break;
+    case '?': return 0;
     case '-':
-    case '+': prec = 1; break;
+    case '+': return 1;
     case '/':
     case '*':
-    case '%': prec = 2; break;
-    case '^': prec = 3; break;
+    case '%': return 2;
+    case '^': return 3;
     // TBD: handling postfix unary ops
     //case TK_INC:
     //case TK_DEC:
@@ -160,14 +178,21 @@ op_prec(int op)
     case TK_EQ: 
     case TK_NEQ:
     case TK_LEQ:
-    case TK_GEQ: prec = 1; break;
-    default: prec = -5000;
+    case TK_GEQ: 
+    default: return -5000;
   }
+}
+
+static void
+op_print__(int op)
+{
+  if (op < TK_CMPLX_FIRST)
+    putchar(op);
 }
 
 // TBD: string handling as hey cannot fit in regs
 static int
-gen_expr(int prec_limit, int dest, bool is_stack_dest)
+gen_expr(int prec_limit, int dest, int dest_mode)
 {
   /* regs used in order of incremental count, de-allocated regs decremented in order too */
   int regs_used = 0;
@@ -176,16 +201,17 @@ gen_expr(int prec_limit, int dest, bool is_stack_dest)
   int ty1 = gen_null_denot();
   int ty2;
   
-  while ((prec = op_prec(op = tk) > prec_limit) {
+  while ((prec = op_prec(op = tk)) > prec_limit) {
     // TBD: post & pre-fix unary operators '++', '--'
     lex_next();
     ty2 = gen_null_denot();
   
     if (ty1 != ty2) ty1 = gen_cast(ty1, ty2);
     // TODO: handle '^' prec
+    
   }
   // mov into dest
-  if (is_stack_dest) {
+  if (dest_mode == STACK) {
     
   }
   else {
